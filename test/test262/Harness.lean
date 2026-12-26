@@ -84,7 +84,7 @@ private def standardGlobal (name : String) : Bool :=
    "Function", "FinalizationRegistry", "Iterator", "Map", "Number", "Object",
    "Promise", "Proxy", "RegExp", "Set", "SharedArrayBuffer", "String", "Symbol",
    "WeakMap", "WeakRef", "WeakSet", "Atomics", "JSON", "Math", "Reflect", "Intl",
-   "Temporal", "DisposableStack", "AsyncDisposableStack", "SuppressedError",
+   "ShadowRealm", "Temporal", "DisposableStack", "AsyncDisposableStack", "SuppressedError",
    "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array",
    "Int32Array", "Uint32Array", "BigInt64Array", "BigUint64Array", "Float16Array",
    "Float32Array", "Float64Array"].contains name
@@ -94,7 +94,9 @@ private def missing (e : Term) (env : Scope) (ds : List Decl) (k : List Kont) : 
   | .ref _ name | .call _ name _ | .assign _ name .. =>
     !["Object", "Array", "Symbol", "String"].contains name && (env.lookup name).isNone &&
       (resolveCtor env ds name).isNone &&
-      (standardGlobal name || !k.any (· matches .hostGuard .. | .handler .. | .typeOf))
+      -- Only a bare unresolvable reference has typeof's special behavior.
+      -- A missing base in typeof obj.key is still a normal reference read.
+      (standardGlobal name || !((k.head? matches some .typeOf) || k.any (· matches .hostGuard .. | .handler ..)))
   | _ => false
 
 -- Like upstream assert.js, a failed check throws a catchable Test262Error.
