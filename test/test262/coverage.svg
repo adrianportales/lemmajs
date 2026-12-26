@@ -6,23 +6,23 @@
 <g font-family="system-ui,sans-serif" fill="#193245" style="font-variant-numeric:tabular-nums">
 <text x="28" y="39" font-size="23" font-weight="700" text-anchor="start" fill="#193245">lemmajs / Test262</text>
 <text x="892" y="38" font-size="16" font-weight="500" text-anchor="end" fill="#193245">54,056 files   /   103,864 variants</text>
-<text x="28" y="76" font-size="21" font-weight="700" text-anchor="start" fill="#193245">1.1631% pass rate</text>
-<text x="548" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#00785d">1,208</text>
+<text x="28" y="76" font-size="21" font-weight="700" text-anchor="start" fill="#193245">1.5097% pass rate</text>
+<text x="548" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#00785d">1,568</text>
 <text x="548" y="117" font-size="15" font-weight="700" text-anchor="end" fill="#00785d">Pass</text>
 <text x="628" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#b63b3b">0</text>
 <text x="628" y="117" font-size="15" font-weight="700" text-anchor="end" fill="#b63b3b">Fail</text>
-<text x="774" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#62799c">102,656</text>
+<text x="774" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#62799c">102,296</text>
 <text x="774" y="117" font-size="15" font-weight="700" text-anchor="end" fill="#62799c">Unsupported</text>
 <text x="892" y="75" font-size="20" font-weight="700" text-anchor="end" fill="#193245">103,864</text>
 <text x="892" y="117" font-size="15" font-weight="700" text-anchor="end" fill="#193245">Total</text>
 <text x="28" y="117" font-size="15" font-weight="700" text-anchor="start" fill="#193245">Feature</text>
 <text x="190" y="117" font-size="14" font-weight="500" text-anchor="start" fill="#193245">Share of variants</text>
 <text x="28" y="146" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Array</text>
-<text x="548" y="146" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">114</text>
-<rect x="190.00" y="135" width="4.53" height="12" fill="#00785d"/>
+<text x="548" y="146" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">138</text>
+<rect x="190.00" y="135" width="5.49" height="12" fill="#00785d"/>
 <text x="628" y="146" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="146" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">6,679</text>
-<rect x="194.53" y="135" width="265.47" height="12" fill="#62799c"/>
+<text x="774" y="146" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">6,655</text>
+<rect x="195.49" y="135" width="264.51" height="12" fill="#62799c"/>
 <text x="892" y="146" font-size="15" font-weight="600" text-anchor="end" fill="#193245">6,793</text>
 <text x="28" y="178" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Async</text>
 <text x="548" y="178" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
@@ -37,18 +37,18 @@
 <rect x="190.00" y="199" width="270.00" height="12" fill="#62799c"/>
 <text x="892" y="210" font-size="15" font-weight="600" text-anchor="end" fill="#193245">3,003</text>
 <text x="28" y="242" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Classes</text>
-<text x="548" y="242" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">408</text>
-<rect x="190.00" y="231" width="6.05" height="12" fill="#00785d"/>
+<text x="548" y="242" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">594</text>
+<rect x="190.00" y="231" width="8.80" height="12" fill="#00785d"/>
 <text x="628" y="242" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="242" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">17,809</text>
-<rect x="196.05" y="231" width="263.95" height="12" fill="#62799c"/>
+<text x="774" y="242" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">17,623</text>
+<rect x="198.80" y="231" width="261.20" height="12" fill="#62799c"/>
 <text x="892" y="242" font-size="15" font-weight="600" text-anchor="end" fill="#193245">18,217</text>
 <text x="28" y="274" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Functions</text>
-<text x="548" y="274" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">56</text>
-<rect x="190.00" y="263" width="1.05" height="12" fill="#00785d"/>
+<text x="548" y="274" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">72</text>
+<rect x="190.00" y="263" width="1.35" height="12" fill="#00785d"/>
 <text x="628" y="274" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="274" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">14,374</text>
-<rect x="191.05" y="263" width="268.95" height="12" fill="#62799c"/>
+<text x="774" y="274" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">14,358</text>
+<rect x="191.35" y="263" width="268.65" height="12" fill="#62799c"/>
 <text x="892" y="274" font-size="15" font-weight="600" text-anchor="end" fill="#193245">14,430</text>
 <text x="28" y="306" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Hashbang</text>
 <text x="548" y="306" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">20</text>
@@ -82,11 +82,11 @@
 <rect x="190.00" y="423" width="270.00" height="12" fill="#62799c"/>
 <text x="892" y="434" font-size="15" font-weight="600" text-anchor="end" fill="#193245">1,218</text>
 <text x="28" y="466" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Object</text>
-<text x="548" y="466" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">196</text>
-<rect x="190.00" y="455" width="5.19" height="12" fill="#00785d"/>
+<text x="548" y="466" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">264</text>
+<rect x="190.00" y="455" width="6.99" height="12" fill="#00785d"/>
 <text x="628" y="466" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="466" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">9,999</text>
-<rect x="195.19" y="455" width="264.81" height="12" fill="#62799c"/>
+<text x="774" y="466" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">9,931</text>
+<rect x="196.99" y="455" width="263.01" height="12" fill="#62799c"/>
 <text x="892" y="466" font-size="15" font-weight="600" text-anchor="end" fill="#193245">10,195</text>
 <text x="28" y="498" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Promise</text>
 <text x="548" y="498" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
@@ -107,18 +107,18 @@
 <rect x="190.00" y="551" width="270.00" height="12" fill="#62799c"/>
 <text x="892" y="562" font-size="15" font-weight="600" text-anchor="end" fill="#193245">4,624</text>
 <text x="28" y="594" font-size="15" font-weight="600" text-anchor="start" fill="#193245">String</text>
-<text x="548" y="594" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">10</text>
-<rect x="190.00" y="583" width="0.90" height="12" fill="#00785d"/>
+<text x="548" y="594" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">14</text>
+<rect x="190.00" y="583" width="1.26" height="12" fill="#00785d"/>
 <text x="628" y="594" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="594" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">2,993</text>
-<rect x="190.90" y="583" width="269.10" height="12" fill="#62799c"/>
+<text x="774" y="594" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">2,989</text>
+<rect x="191.26" y="583" width="268.74" height="12" fill="#62799c"/>
 <text x="892" y="594" font-size="15" font-weight="600" text-anchor="end" fill="#193245">3,003</text>
 <text x="28" y="626" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Symbol</text>
-<text x="548" y="626" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">4</text>
-<rect x="190.00" y="615" width="0.13" height="12" fill="#00785d"/>
+<text x="548" y="626" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">84</text>
+<rect x="190.00" y="615" width="2.66" height="12" fill="#00785d"/>
 <text x="628" y="626" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="626" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">8,530</text>
-<rect x="190.13" y="615" width="269.87" height="12" fill="#62799c"/>
+<text x="774" y="626" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">8,450</text>
+<rect x="192.66" y="615" width="267.34" height="12" fill="#62799c"/>
 <text x="892" y="626" font-size="15" font-weight="600" text-anchor="end" fill="#193245">8,534</text>
 <text x="28" y="658" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Temporal</text>
 <text x="548" y="658" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
@@ -133,12 +133,12 @@
 <rect x="190.00" y="679" width="270.00" height="12" fill="#62799c"/>
 <text x="892" y="690" font-size="15" font-weight="600" text-anchor="end" fill="#193245">5,647</text>
 <text x="28" y="722" font-size="15" font-weight="600" text-anchor="start" fill="#193245">Other</text>
-<text x="548" y="722" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">404</text>
-<rect x="190.00" y="711" width="5.89" height="12" fill="#00785d"/>
+<text x="548" y="722" font-size="15" font-weight="500" text-anchor="end" fill="#00785d">426</text>
+<rect x="190.00" y="711" width="6.22" height="12" fill="#00785d"/>
 <text x="628" y="722" font-size="15" font-weight="500" text-anchor="end" fill="#667583">0</text>
-<text x="774" y="722" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">18,101</text>
-<rect x="195.89" y="711" width="264.11" height="12" fill="#62799c"/>
+<text x="774" y="722" font-size="15" font-weight="500" text-anchor="end" fill="#62799c">18,079</text>
+<rect x="196.22" y="711" width="263.78" height="12" fill="#62799c"/>
 <text x="892" y="722" font-size="15" font-weight="600" text-anchor="end" fill="#193245">18,505</text>
 <text x="28" y="771" font-size="14" font-weight="400" text-anchor="start" fill="#193245">Features can overlap. The suite total counts each variant once.</text>
-<text x="28" y="794" font-size="13" font-weight="400" text-anchor="start" fill="#193245">Test262 61dc4de40b46   /   lemmajs 33ac85f962d9</text>
+<text x="28" y="794" font-size="13" font-weight="400" text-anchor="start" fill="#193245">Test262 61dc4de40b46   /   lemmajs 35073372f1c3</text>
 </g></svg>
