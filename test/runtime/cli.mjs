@@ -66,6 +66,7 @@ test('the standalone executable reads scripts with an empty environment', t => {
   script(readFileSync(join(root, 'examples/runtime/descriptors.js')), '5\nfalse\nfalse\ntrue\n');
   script(readFileSync(join(root, 'examples/runtime/arrays.js')), '5\nfalse\n7\ntrue\n');
   script(readFileSync(join(root, 'examples/runtime/species.js')), '8\nfalse\ntrue\n');
+  script(readFileSync(join(root, 'examples/runtime/symbols.js')), 'pear, apple, lime\nrank\n');
   script('let a=[,2];Array.prototype[0]=7;console.log(a.slice()[0]);', '7\n');
   script('let a=[];a.constructor={[Symbol.species]:3};a.slice();', '', 1, /typeError/);
   script('let f=function self(n){if(n)return self(false);return 3;};console.log(f(true));', '3\n');
@@ -233,7 +234,8 @@ test('the standalone executable reads scripts with an empty environment', t => {
   script('console.log(1);\nconsole.log(1 + );', '', 1, /^hello\.js:2:17: syntax error/);
   script('console.log(1);\r\nconsole.log(2;', '', 1, /^hello\.js:2:14: syntax error/);
   script('console.log(1);)', '', 1, /^hello\.js:1:16: syntax error/);
-  script('console.log(1);\nconsole.log(2 - 1);', '', 2, /^hello\.js:2:15: unsupported/);
+  script('console.log(2 - 1);', '1\n');
+  script('console.log(1);\nconsole.log(2 / 1);', '', 2, /^hello\.js:2:15: unsupported/);
   script('console.log(1);\rconsole.warn(2);', '', 2, /^hello\.js:2:9: unsupported/);
   script('console.log(1)\nconsole.log(2);', '', 2, /^hello\.js:2:1: unsupported/);
   script('console.log(1) console.log(2);', '', 1, /^hello\.js:1:16: syntax error/);

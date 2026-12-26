@@ -36,6 +36,8 @@ inductive Term where
   | ref (span : Span) (name : String)
   | group (span : Span) (inner : Term)
   | delete (span : Span) (base : Term) (key : Key Term)
+  | minus (span : Span) (inner : Term)
+  | typeOf (span : Span) (inner : Term)
   | neg (span : Span) (inner : Term)
   | call (span : Span) (name : String) (arg : Term)
   | fieldAssign (span : Span) (base : Term) (key : Key Term) (op : AssignOp) (rhs : Term) (fromSuper : Bool)
@@ -45,13 +47,13 @@ inductive Term where
   | methodCall (span : Span) (base : Term) (key : Key Term) (args : Term) (fromSuper : Bool)
   | construct (span : Span) (name : String) (arg : Term)
   | instanceOf (span : Span) (lhs rhs : Term)
-  | binary (span : Span) (op : Op) (left right : Term)
+  | binary (span : Span) (op : Source.BinOp) (left right : Term)
   deriving Repr
 
 def Term.span : Term → Span
   | .functionExpr s .. | .invoke s .. | .computedItem s .. => s
   | .accessor s .. | .hasProperty s .. | .delete s .. | .classExpr s .. | .newExpr s .. | .privateIn s .. => s
-  | .number s _ | .boolean s _ | .string s _ | .ref s _ | .group s _ | .neg s _
+  | .number s _ | .boolean s _ | .string s _ | .ref s _ | .group s _ | .neg s _ | .typeOf s _ | .minus s _
   | .literal s .. | .property s .. | .receiver s | .superProperty s .. | .fieldAssign s .. | .superCall s .. | .methodCall s .. | .construct s .. | .instanceOf s ..
   | .undefinedLit s | .nullLit s | .assign s .. | .call s .. | .binary s .. => s
 
@@ -180,6 +182,12 @@ mutual
             | throw ⟨.unsupported, t.span, "delete requires an ordinary property"⟩
           if key matches .privateName _ then throw ⟨.syntaxError, t.span, "delete private name"⟩
           pure (.delete ⟨t.span.start, arg.span.stop⟩ base key, tail)
+        | .typeofKw => do
+          let (arg, rest) ← term fuel 3 rest
+          pure (.typeOf ⟨t.span.start, arg.span.stop⟩ arg, rest)
+        | .minus => do
+          let (arg, rest) ← term fuel 3 rest
+          pure (.minus ⟨t.span.start, arg.span.stop⟩ arg, rest)
         | .bang => do
           let (arg, rest) ← term fuel 3 rest
           pure (.neg ⟨t.span.start, arg.span.stop⟩ arg, rest)
@@ -307,7 +315,10 @@ mutual
         let (rhs, rest) ← term fuel 0 (ts.drop 1)
         return (.assign ⟨left.span.start, rhs.span.stop⟩ name op (inferName name rhs), rest)
       else
-        let some (op, level) := infixOp (peek ts).kind | return (left, ts)
+        let extra : Option (Source.BinOp × Nat) := match (peek ts).kind with
+          | .minus => pure (Source.BinOp.sub, 1)
+          | kind => (infixOp kind).map fun (op, level) => (if op == .add then .add else .mul, level)
+        let some (op, level) := extra | return (left, ts)
         if level < prec then return (left, ts)
         let (right, rest) ← term fuel (level + 1) (ts.drop 1)
         more fuel prec (.binary ⟨left.span.start, right.span.stop⟩ op left right) rest
@@ -945,7 +956,7 @@ def parseFile (bytes : List UInt8) : Except Diagnostic File := do
     if let some token := ts.find? (·.kind == .arrow) then
       throw ⟨.unsupported, token.span, "arrow expression"⟩
     if ts.any (fun t => match t.kind with
-      | .lbracket | .nullLit | .compound _ | .lbrace | .ident _ | .boolean _ | .stringLiteral .. | .lexical _
+      | .typeofKw | .minus | .lbracket | .nullLit | .compound _ | .lbrace | .ident _ | .boolean _ | .stringLiteral .. | .lexical _
       | .functionKw | .returnKw | .ifKw | .elseKw | .bang | .throwKw | .tryKw | .newKw | .classKw | .superKw | .thisKw | .privateName _ => true
       | _ => false) then
       return .functions (← Functions.parseBody ts)

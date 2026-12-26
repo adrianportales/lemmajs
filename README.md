@@ -5,7 +5,7 @@ scripts with the `lemma` CLI and prove properties of their behavior in Lean.
 Both use the same [parser and evaluator](Lemma.lean).
 
 The runtime supports a small [subset of JavaScript](docs/runtime.md#accepted-language).
-You can use integer arithmetic with `+` and `*`, string concatenation, Boolean
+You can use integer arithmetic with `+`, `-` and `*`, string concatenation, Boolean
 negation, block-scoped `let` and `const`, destructuring, compound assignment,
 `if`/`else`, strict directives, and functions with zero or one parameter.
 [Exception handling](docs/runtime.md#strict-mode-and-errors) includes
@@ -22,6 +22,9 @@ how a descriptor getter can supply the value at a new index.
 [Array species](examples/runtime/species.js) combines an Array subclass with
 a function expression that captures a local variable. It uses `Symbol.species`
 to choose the result type of `map`.
+[Sorting by a symbol key](examples/runtime/symbols.js) uses `Symbol.for` to
+share a property key, sorts entries by rank, and joins the names. Equal
+ranks keep their original order.
 Loops and imports are still unsupported.
 
 ## Run a script

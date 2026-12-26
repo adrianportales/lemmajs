@@ -92,8 +92,9 @@ private def standardGlobal (name : String) : Bool :=
 private def missing (e : Term) (env : Scope) (ds : List Decl) (k : List Kont) : Bool :=
   match e with
   | .ref _ name | .call _ name _ | .assign _ name .. =>
-    name != "Object" && name != "Array" && name != "Symbol" && (env.lookup name).isNone && (resolveCtor env ds name).isNone &&
-      (standardGlobal name || !k.any (· matches .hostGuard .. | .handler ..))
+    !["Object", "Array", "Symbol", "String"].contains name && (env.lookup name).isNone &&
+      (resolveCtor env ds name).isNone &&
+      (standardGlobal name || !k.any (· matches .hostGuard .. | .handler .. | .typeOf))
   | _ => false
 
 -- Like upstream assert.js, a failed check throws a catchable Test262Error.

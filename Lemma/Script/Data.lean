@@ -27,22 +27,21 @@ def Constructor.nativeBase : Constructor → Option Fault
   | .classId _ _ base => base
   | _ => none
 
--- The script layer exposes just the well-known species symbol. Preserve
--- its distinct key type through reflection, lookup and assignment.
+-- Symbol identity is independent of the description and string keys.
 inductive PropKey where
   | name (text : String)
-  | species
+  | symbol (id : Nat)
   deriving DecidableEq, Repr
 
 instance : Coe String PropKey := ⟨.name⟩
 
 def PropKey.heapKey : PropKey → Heap.Key
   | .name s => .name s
-  | .species => .sym 0
+  | .symbol id => .sym id
 
 def PropKey.display : PropKey → String
   | .name s => s
-  | .species => "[Symbol.species]"
+  | .symbol _ => ""
 
 -- Script arrays and ordinary objects both use object identities. Internal
 -- argument and string iteration lists never escape as script values.
@@ -54,7 +53,10 @@ inductive Datum where
   | values (items : List Datum)
   | object (serial : Nat)
   | prototype (owner : Constructor)
-  | species
+  | symbol (id : Nat)
+  | symbolProto
+  | boxedSymbol (serial id : Nat)
+  | boxed (serial : Nat) (value : Value)
   | builtin (name : String)
   | boundFn (serial : Nat) (fn receiver : Datum) (args : List Datum)
   | ctor (identity : Constructor)
@@ -70,7 +72,9 @@ def same (a b : Datum) : Option Bool :=
   match a, b with
   | .primitive x, .primitive y => some (decide (x = y))
   | .ctor x, .ctor y | .prototype x, .prototype y => some (x == y)
-  | .species, .species => some true
+  | .symbol x, .symbol y => some (x == y)
+  | .symbolProto, .symbolProto => some true
+  | .boxed x _, .boxed y _ | .boxedSymbol x _, .boxedSymbol y _ => some (x == y)
   | .builtin x, .builtin y => some (x == y)
   | .methodRef a x s p f, .methodRef b y t q g =>
     some (a == b && x == y && s == t && p == q && f == g)
@@ -78,6 +82,16 @@ def same (a b : Datum) : Option Bool :=
   | .boundFn x .., .boundFn y .. => some (x == y)
   | .values _, .values _ => none
   | _, _ => some false
+
+def isPrimitive : Datum → Bool
+  | .primitive _ | .symbol _ => true
+  | _ => false
+
+def callable : Datum → Bool
+  | .methodRef .. | .boundFn .. | .ctor _ | .builtin _ => true
+  | _ => false
+
+def str (s : String) : Datum := .primitive (.string (Heap.utf16 s))
 
 def truthy : Datum → Bool
   | .primitive v => v.truthy

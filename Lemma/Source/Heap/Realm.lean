@@ -113,11 +113,6 @@ def iteratorPrototype (name : String) : Setup Unit := do
   methods path [("next", 0)]
   tag path (name ++ " Iterator")
 
-def knownSymbols : List String :=
-  ["asyncIterator", "hasInstance", "isConcatSpreadable", "iterator", "match", "matchAll",
-   "replace", "search", "species", "split", "toPrimitive", "toStringTag", "unscopables",
-   "dispose", "asyncDispose"]
-
 private def knownSymbolInfo (name : String) : SymbolInfo :=
   { description := some (utf16 ("Symbol." ++ name)) }
 

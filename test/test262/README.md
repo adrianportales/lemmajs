@@ -111,8 +111,9 @@ Built-ins include `Error`, `EvalError`, `RangeError`, `ReferenceError`,
 handlers and finalizers run before an escaping throw reaches the assertion.
 `assert.sameValue` compares constructed instances, arrays and plain objects
 by identity across includes. Aliases share array mutations within a variant.
-Each variant starts with fresh `Array.prototype` and `Array[Symbol.species]`
-descriptors. Function expressions and closures use the same execution
+Each variant starts with fresh `Array.prototype`, `Array[Symbol.species]`
+and `Symbol.prototype` descriptors and an empty symbol registry. A symbol
+created by `Symbol.for` in an include is shared with the test script. Function expressions and closures use the same execution
 path in the CLI and the harness. For `assert.throws`, a normal return or a different
 error fails the assertion. An exception in the message argument occurs
 before invocation.

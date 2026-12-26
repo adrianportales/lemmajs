@@ -50,9 +50,9 @@ Expr       ::= (Name | Atom Access+ | "super" ("." Name | "[" Expr "]")) AssignO
              | Sum (("instanceof" | "in") Sum)* | PrivateName "in" Sum
 AssignOp   ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "**="
              | "<<=" | ">>=" | ">>>=" | "&=" | "|=" | "^=" | "&&=" | "||=" | "??="
-Sum        ::= Product ("+" Product)*
+Sum        ::= Product (("+" | "-") Product)*
 Product    ::= Unary ("*" Unary)*
-Unary      ::= "!" Unary | "delete" Atom Access+ | Atom Access*
+Unary      ::= ("!" | "-" | "typeof") Unary | "delete" Atom Access+ | Atom Access*
 Access     ::= Arguments | ("." (Name | PrivateName) | "[" Expr "]") Arguments?
 Atom       ::= Decimal | StringLiteral | "(" Expr ")" | "true" | "false" | "null"
              | Name | Name Arguments | ArrayLiteral | ObjectLiteral | ClassExpr | FunctionExpr
@@ -100,8 +100,9 @@ console.log(scale(3)(4)); // 12
 Function expressions support immediate calls, `new`, `call`, `apply` and
 `bind`. A bound constructor prepends its arguments and ignores the bound
 receiver when invoked with `new`. Nested function declarations, general
-arrow functions, rest parameters, sloppy global receiver substitution
-and implicit boxing remain outside the subset. Modifying properties on
+arrow functions, rest parameters and sloppy global receiver substitution
+remain outside the subset. Sloppy function calls box non-nullish primitive
+receivers. Only a subset of wrapper operations is available. Modifying properties on
 a function's original prototype is supported. Replacing the prototype
 object for future instances is outside this subset.
 Negation tests truthiness. Arithmetic converts Booleans to 0 or 1.
@@ -231,10 +232,37 @@ subclass can declare a distinct private field with the same spelling.
 Computed names on public fields, methods and accessors run once per class
 definition, in source order, before static initialization. Bracket access
 evaluates the receiver and then the key, including on compound writes.
-Keys can be primitive values convertible to strings without surrogate
-code units, or `Symbol.species`. The well-known symbol is distinct from a
-string with the same display name. Other symbols and object-to-primitive
-key conversion remain unsupported.
+A key can be a symbol or a primitive convertible to a string without
+surrogate code units.
+
+### Symbols
+
+[Sorting by rank](../examples/runtime/symbols.js) stores the rank under
+a symbol key. It prints `pear, apple, lime` and then `rank`.
+
+`Symbol("rank")` creates a fresh identity on each call.
+`Symbol.for("rank")` returns the same symbol for that key in the current
+runtime. `Symbol.keyFor` returns the registry key or `undefined` for
+unregistered symbols. The registry is shared by includes and their test
+script and starts empty for each new Test262 variant.
+
+Use `typeof` to identify symbol primitives. `description` distinguishes
+an absent description from the empty string. Both `String(s)` and
+`s.toString()` produce the descriptive text of a symbol primitive.
+Implicit string conversion, including `[s].join()`, throws a `TypeError`.
+`Object(s)` creates a wrapper whose `valueOf()` gives back the primitive.
+`new Symbol()` throws a `TypeError`. The `String` conversion function and
+string wrapper indices are available. General `String.prototype` methods
+are outside the subset.
+
+Well-known symbols have stable identities. Their use depends on the
+operation. Array copying supports `Symbol.species` and `concat` reads
+`Symbol.isConcatSpreadable`. String conversions during sorting and joining
+can call `Symbol.toPrimitive` and read `Symbol.toStringTag`. The `instanceof`
+operator checks `Symbol.hasInstance`. Array destructuring looks up
+`Symbol.iterator` and uses the built-in `Array.prototype.values` alias.
+Deleting the method causes a `TypeError`. Invoking array iterator methods
+directly and executing custom iterators are outside this subset.
 
 ### Private methods, accessors and super writes
 
@@ -344,8 +372,11 @@ console.log(obj.x); // 4
 key's enumerability when visited, and converts all selected descriptors
 before applying any of them. A conversion error preserves getter side
 effects. A later definition error also preserves earlier definitions.
-Use `Object.getOwnPropertySymbols` to inspect `Symbol.species` keys.
-Proxies and implicit conversion of object keys remain unsupported. Descriptor reads also work on primitive strings.
+Use `Object.getOwnPropertySymbols` to inspect all own symbol keys in
+creation order, including non-enumerable ones. `Object.keys` and
+`Object.getOwnPropertyNames` only report string keys.
+Object keys can supply a symbol through `Symbol.toPrimitive`. Descriptor
+reads also work on primitive strings. Proxies remain unsupported.
 
 ### Arrays
 
@@ -385,8 +416,21 @@ deleting a method affects subsequent lookups in the same realm. Use
 `Object.getPrototypeOf` to inspect an array or class instance. Methods
 can also be borrowed by ordinary objects with a supported `length`.
 
+- `sort` collects present values, sorts them stably and writes them back
+  to the receiver. The default compares UTF-16 strings. A comparator such
+  as `function(a, b) { return a - b; }` selects numeric order. Undefined
+  values come after defined values, followed by holes. The comparator
+  never receives a missing or undefined item. `toSorted` returns a fresh
+  ordinary array, reading holes as `undefined` and ignoring species.
+- `join` reads the length once, converts the separator, then reads each
+  index in order. The default separator is a comma. Null, undefined and
+  absent elements contribute empty strings. Recursive joins on the same
+  receiver also contribute an empty string. `toString` looks up and calls
+  the current `join` method and falls back to the object tag if needed.
 - `concat` appends arrays and individual values to a fresh result and
-  preserves holes. Each input array's length is read when it is reached.
+  preserves holes. Each input's spread flag and length are read when
+  reached. An explicit `Symbol.isConcatSpreadable` overrides the default
+  behavior for arrays and other objects.
 - `map`, `filter` and `forEach` read the length once, then test each
   index as they reach it. They pass the value, index and receiver to
   the callback. `map` preserves holes. `filter` packs selected values
@@ -408,9 +452,8 @@ can also be borrowed by ordinary objects with a supported `length`.
 Operations that plan an index traversal are limited to input lengths
 of 16,384. Sparse storage, direct indexed access, `push` and `pop` do
 not have this limit. The usual execution budget still applies.
-Primitive receivers, boxed species constructors and
-`Symbol.isConcatSpreadable` remain unsupported. Methods such as `sort`
-and `join` have descriptors but their algorithms are still unsupported.
+Primitive receivers, boxed species constructors and general object
+coercion outside the operations described here remain unsupported.
 
 ### Lexical scope
 
@@ -462,8 +505,8 @@ accept shorthand names, key-value pairs and getters and setters. Data
 and accessor keys can be computed, including `[Symbol.species]`. Object
 rest includes enumerable symbol properties. The subset excludes spread
 literals, private names or `super` inside inline functions and literal
-accessors, custom iterators, general prototype mutation, implicit object
-conversion, aggregate console output and destructuring embedded in a
+accessors, custom iterators, general prototype mutation, aggregate
+console output and destructuring embedded in a
 larger expression.
 
 ### Control flow
@@ -519,9 +562,10 @@ not classify the whole file under the full ECMAScript grammar.
 
 Import `Lemma.Script.Run` to use `Lemma.Script.runFileBytes bytes host fuel`.
 It returns a diagnostic or a sequence of log events and a completion.
-For arithmetic scripts the [step function](../Lemma/Script/Eval.lean) resolves the console
+For arithmetic scripts using only `+` and `*`, the [step function](../Lemma/Script/Eval.lean) resolves the console
 binding, evaluates the argument left to right and emits a Number event.
-The [extended machine](../Lemma/Script/Run.lean) also emits Boolean, string, null and undefined events.
+Subtraction and unary minus run on the [extended machine](../Lemma/Script/Run.lean),
+which also emits Boolean, string, null and undefined events.
 The model provides two hosts. The executable uses `.console`. The
 `.missing` host throws a reference error on lookup. A depleted budget
 preserves the event prefix and reports `.exhausted`. The CLI supplies

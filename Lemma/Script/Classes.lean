@@ -38,12 +38,47 @@ inductive Address where
   deriving DecidableEq
 
 def Datum.address : Datum → Option Address
-  | .constructed _ serial _ | .object serial => some (.object serial)
+  | .symbolProto => some (.intrinsic "Symbol.prototype")
+  | .constructed _ serial _ | .object serial | .boxed serial _ | .boxedSymbol serial _ => some (.object serial)
   | .prototype id => some (.prototype id)
   | .ctor id@(.classId ..) | .ctor id@(.closure ..) | .ctor id@(.declared ..) => some (.classObject id)
   | .ctor .array => some (.classObject .array)
-  | .builtin name => if name == "" || name == "Symbol" then none else some (.intrinsic name)
+  | .builtin name => if name == "" then none else some (.intrinsic name)
   | _ => none
+
+namespace Symbols
+
+def known (name : String) := Heap.Realm.knownSymbols.idxOf name
+
+def initial : Array Heap.SymbolInfo :=
+  (Heap.Realm.knownSymbols.map fun name =>
+    Heap.SymbolInfo.mk (some (Heap.utf16 ("Symbol." ++ name))) false).toArray
+
+def refs : Array Datum :=
+  #[.builtin "Symbol", .symbolProto, .builtin "Symbol.for", .builtin "Symbol.keyFor",
+    .builtin "Symbol.description", .builtin "Symbol.toString", .builtin "Symbol.valueOf",
+    .builtin "Symbol.toPrimitive"]
+
+def constructor (start : Nat) : Heap.Object :=
+  { properties := [(.name "length", .data (.nat 0) false false true),
+      (.name "name", .data (.str "Symbol") false false true),
+      (.name "prototype", .data (.obj (start+1)) false false false),
+      (.name "for", .data (.obj (start+2)) true false true),
+      (.name "keyFor", .data (.obj (start+3)) true false true)] ++
+      Heap.Realm.knownSymbols.zipIdx.map fun (name, id) =>
+        (.name name, .data (.sym id) false false false) }
+
+def prototype (start : Nat) : Heap.Object :=
+  { properties := [(.name "constructor", .data (.obj start) true false true),
+      (.name "toString", .data (.obj (start+5)) true false true),
+      (.name "valueOf", .data (.obj (start+6)) true false true),
+      (.name "description", .accessor (some (start+4)) none false true),
+      (.sym (known "toStringTag"), .data (.str "Symbol") false false true),
+      (.sym (known "toPrimitive"), .data (.obj (start+7)) false false true)] }
+
+end Symbols
+
+def PropKey.known (name : String) : PropKey := .symbol (Symbols.known name)
 
 namespace Arrays
 
@@ -53,9 +88,11 @@ namespace Arrays
 def prototypeMethods := Heap.Arrays.methods
 def staticMethods := Heap.Arrays.statics ++ [("fromAsync", 1)]
 
-def initialRefs : Array Datum :=
+def arrayRefs : Array Datum :=
   #[.ctor .array, .prototype .array, .builtin "Array.speciesGetter", .builtin "ThrowTypeError"] ++
     ((prototypeMethods ++ staticMethods).map fun m => Datum.builtin ("Array." ++ m.1)).toArray
+
+def initialRefs := arrayRefs ++ Symbols.refs
 
 private def methodProperties (methods : List (String × Nat)) (start : Nat) :=
   methods.zipIdx.map fun (m, i) =>
@@ -64,21 +101,27 @@ private def methodProperties (methods : List (String × Nat)) (start : Nat) :=
 def prototype : Heap.Object :=
   let obj := Heap.Object.array none 0
   { obj with properties := obj.properties ++
-      [(.name "constructor", .data (.obj 0) true false true)] ++ methodProperties prototypeMethods 4 }
+      [(.name "constructor", .data (.obj 0) true false true)] ++ methodProperties prototypeMethods 4 ++
+      [(.sym (Symbols.known "iterator"), .data (.obj (4 + prototypeMethods.findIdx (·.1 == "values"))) true false true)] }
 
 def constructor : Heap.Object :=
   { properties := [(.name "length", .data (.nat 1) false false true),
       (.name "name", .data (.str "Array") false false true),
       (.name "prototype", .data (.obj 1) false false false)] ++
       methodProperties staticMethods (4 + prototypeMethods.length) ++
-      [(.sym 0, .accessor (some 2) none false true)] }
+      [(.sym (Symbols.known "species"), .accessor (some 2) none false true)] }
 
 def functionObject (name : String) : Heap.Object :=
   let array := name.take 6 == "Array."
   let label := if name == "Array.speciesGetter" then "get [Symbol.species]" else
+    if name == "Function.hasInstance" then "[Symbol.hasInstance]" else
+    if name == "Symbol.description" then "get description" else
+    if name == "Symbol.toPrimitive" then "[Symbol.toPrimitive]" else
+    if name.take 7 == "Symbol." then name.drop 7 else
     if array then name.drop 6 else name
   let entries := if array then prototypeMethods ++ staticMethods else Heap.Objects.statics
-  let arity := (entries.lookup label).getD 0
+  let arity := if ["for", "keyFor", "[Symbol.toPrimitive]", "[Symbol.hasInstance]", "String"].contains label then 1
+    else (entries.lookup label).getD 0
   { properties := [(.name "length", .data (.nat arity) false false true),
       (.name "name", .data (.str label) false false true)] }
 
@@ -96,8 +139,25 @@ structure ClassHeap where
   slots : List (Address × Constructor × String × Datum) := []
   objects : List (Address × Heap.Object) := []
   refs : Array Datum := Arrays.initialRefs
+  symbols : Array Heap.SymbolInfo := Symbols.initial
 
 namespace ClassHeap
+
+def description (heap : ClassHeap) (id : Nat) := heap.symbols[id]?.bind (·.description)
+
+def displayKey (heap : ClassHeap) : PropKey → String
+  | .name s => s
+  | .symbol id => ((heap.description id).map fun units => "[" ++ Strings.display units ++ "]").getD ""
+
+def symbolText (heap : ClassHeap) (id : Nat) : Datum :=
+  .primitive (.string (Heap.utf16 "Symbol(" ++ (heap.description id).getD [] ++ [41]))
+
+def newSymbol (heap : ClassHeap) (description : Option Heap.Units) (registered : Bool) :
+    Datum × ClassHeap := Id.run do
+  let entry : Heap.SymbolInfo := { description, registered }
+  if registered then
+    if let some id := heap.symbols.findIdx? (· == entry) then return (.symbol id, heap)
+  return (.symbol heap.symbols.size, { heap with symbols := heap.symbols.push entry })
 
 -- When a class escapes its defining scope, both that scope and all its
 -- classes must still see updates to the same lexical bindings. Receiver
@@ -153,6 +213,8 @@ def objectAt (heap : ClassHeap) (a : Address) : Heap.Object :=
   | some obj, _ => obj
   | none, .classObject .array => Arrays.constructor
   | none, .prototype .array => Arrays.prototype
+  | none, .intrinsic "Symbol" => Symbols.constructor Arrays.arrayRefs.size
+  | none, .intrinsic "Symbol.prototype" => Symbols.prototype Arrays.arrayRefs.size
   | none, .intrinsic name => Arrays.functionObject name
   | _, _ => {}
 
@@ -197,7 +259,7 @@ def intern (heap : ClassHeap) (v : Datum) : Nat × ClassHeap :=
 
 def encode (heap : ClassHeap) : Datum → Heap.Val × ClassHeap
   | .primitive p => (.prim p, heap)
-  | .species => (.sym 0, heap)
+  | .symbol id => (.sym id, heap)
   | v =>
     let (id, next) := heap.intern v
     (.obj id, next)
@@ -205,8 +267,7 @@ def encode (heap : ClassHeap) : Datum → Heap.Val × ClassHeap
 def decode (heap : ClassHeap) : Heap.Val → Option Datum
   | .prim p => some (.primitive p)
   | .obj id => heap.refs[id]?
-  | .sym 0 => some .species
-  | .sym _ => none
+  | .sym id => some (.symbol id)
 
 def arrayLength (heap : ClassHeap) (v : Datum) : Option Nat := do
   let a ← v.address
@@ -355,9 +416,12 @@ def findProperty (heap : ClassHeap) (v : Datum) (key : PropKey)
     chain := (heap.chain owner).drop 1
     stat := flag
   else
+    if v matches .symbol _ then
+      return ← (heap.objectAt (.intrinsic "Symbol.prototype")).getOwn k
     let a ← v.address
     if let some p := (heap.objectAt a).getOwn k then return p
     match v with
+    | .boxedSymbol .. => return ← (heap.objectAt (.intrinsic "Symbol.prototype")).getOwn k
     | .object _ => if (heap.objectAt a).isArray then chain := [.array]
     | .constructed id .. => chain := heap.chain id
     | .prototype id => chain := (heap.chain id).drop 1
@@ -380,7 +444,9 @@ def lookup (heap : ClassHeap) (v : Datum) (key : PropKey)
   match heap.findProperty v key home, key with
   | some (.data val ..), _ => (heap.decode val).map Lookup.value |>.getD .unsupported
   | some (.accessor getter ..), _ => .descriptor (getter.bind fun i => heap.refs[i]?)
-  | none, .species => .value (.primitive .undefined)
+  | none, .symbol _ =>
+    if v.callable && key == .known "hasInstance" then .value (.builtin "Function.hasInstance")
+    else .value (.primitive .undefined)
   | none, .name key =>
     if let some (owner, stat) := home then
       if stat && ["name", "length", "prototype", "call", "bind", "apply", "caller", "arguments"].contains key ||
@@ -389,7 +455,12 @@ def lookup (heap : ClassHeap) (v : Datum) (key : PropKey)
     else if v matches .ctor (.classId ..) | .ctor (.closure ..) | .ctor .array then
       if ["call", "bind", "apply", "caller", "arguments"].contains key then .unsupported
       else (Datum.missingProperty key).map Lookup.value |>.getD .unsupported
-    else if v matches .builtin _ then (Datum.missingProperty key).map Lookup.value |>.getD .unsupported
+    else if let .methodRef _ method _ priv access := v then
+      if key != "name" then .unsupported else
+        let tag := match access with | none => "" | some true => "set " | some false => "get "
+        .value (.str (tag ++ (if priv then "#" else "") ++ heap.displayKey method))
+    else if v matches .builtin "String" then .unsupported
+    else if v matches .builtin _ | .symbol _ | .symbolProto | .boxedSymbol .. then (Datum.missingProperty key).map Lookup.value |>.getD .unsupported
     else (v.property key).map Lookup.value |>.getD .unsupported
 
 end ClassHeap

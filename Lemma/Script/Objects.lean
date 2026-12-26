@@ -6,7 +6,7 @@ namespace Lemma.Script.Functions
 open Source
 
 def propertyName (v : Datum) : Option PropKey := do
-  if v matches .species then return .species
+  if let .symbol id := v then return .symbol id
   let .primitive p := v | failure
   let units := p.text
   if units.any (fun u => 0xd800 ≤ u && u ≤ 0xdfff) then failure
@@ -15,7 +15,7 @@ def propertyName (v : Datum) : Option PropKey := do
 def ownPropertyKeys (obj : Heap.Object) : List PropKey :=
   obj.ownKeys.map fun
     | .str units => .name (Strings.display units)
-    | .sym _ => .species
+    | .sym id => .symbol id
 
 def ownNames (obj : Heap.Object) (enumerable : Bool) : List String :=
   obj.ownKeys.filterMap fun k => do
@@ -105,7 +105,7 @@ private def view (target : Datum) : M Heap.Object := do
     let entries := units.zipIdx.map fun (u, i) =>
       (Heap.Key.name (toString i), Heap.Property.data (.prim (.string [u])) false true false)
     return { properties := entries ++ [(.length, .data (.nat units.length) false false false)] }
-  | .primitive _ => return {}
+  | .primitive _ | .symbol _ => return {}
   | _ => throw .unsupported
 
 def run (method : String) (args : List Datum) : M Datum := do
@@ -116,9 +116,13 @@ def run (method : String) (args : List Datum) : M Datum := do
     return bool equal
   if method == "" then
     if target.nullish then return ← fresh []
+    if let .symbol id := target then
+      let s ← get
+      set { s with nextId := s.nextId + 1 }
+      return .boxedSymbol s.nextId id
     if target matches .primitive _ then throw .unsupported
     return target
-  if target matches .primitive _ then
+  if target.isPrimitive then
     match method with
     | "isExtensible" => return bool false
     | "isFrozen" | "isSealed" => return bool true
@@ -138,6 +142,7 @@ def run (method : String) (args : List Datum) : M Datum := do
     return target
   | "getPrototypeOf" =>
     match target with
+    | .symbol _ | .boxedSymbol .. => return .symbolProto
     | .object _ => if obj.isArray then return .prototype .array else throw .unsupported
     | .constructed id .. => return .prototype id
     | .prototype id =>
@@ -148,7 +153,9 @@ def run (method : String) (args : List Datum) : M Datum := do
       return .ctor base
     | _ => throw .unsupported
   | "getOwnPropertySymbols" =>
-    let items := if (obj.getOwn (.sym 0)).isSome then [some Datum.species] else []
+    let items := obj.ownKeys.filterMap fun
+      | .sym id => some (some (Datum.symbol id))
+      | _ => none
     let s ← get
     set (State.mk (s.heap.arrayLiteral s.nextId items) (s.nextId + 1))
     return .object s.nextId
@@ -163,15 +170,12 @@ def run (method : String) (args : List Datum) : M Datum := do
     let some p := obj.getOwn (← keyOf second).heapKey | return .primitive .undefined
     fromProperty p
   | "getOwnPropertyDescriptors" =>
-    let mut fields := []
-    for k in ownNames obj false do
-      if let some p := obj.getOwn (.name k) then
-        fields := (k, ← fromProperty p) :: fields
-    let result ← fresh fields.reverse
-    if let some p := obj.getOwn (.sym 0) then
+    let result ← fresh []
+    let some a := result.address | throw .unsupported
+    for key in ownPropertyKeys obj do
+      let some p := obj.getOwn key.heapKey | throw .unsupported
       let d ← fromProperty p
-      let some a := result.address | throw .unsupported
-      let some h := (← get).heap.createData a .species d | throw .unsupported
+      let some h := (← get).heap.createData a key d | throw .unsupported
       modify fun st => { st with heap := h }
     return result
   | _ => throw .unsupported

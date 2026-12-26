@@ -498,8 +498,15 @@ private theorem halves_fit (xs : List Val) (depth : Nat) (h : xs.length ≤ dept
     (many : 2 ≤ xs.length) :
     (xs.splitAt (xs.length / 2)).1.length ≤ depth ∧
     (xs.splitAt (xs.length / 2)).2.length ≤ depth := by
-  simp only [List.splitAt_eq, List.length_take, List.length_drop]
-  omega
+  rw [List.splitAt_eq, List.length_take, List.length_drop]
+  have pos : 0 < xs.length := Nat.lt_of_lt_of_le (by decide) many
+  have left := Nat.div_lt_self pos (show 1 < 2 by decide)
+  have halfPos : 0 < xs.length / 2 := by
+    rw [Nat.div_eq_sub_div (by decide) many]
+    exact Nat.zero_lt_succ _
+  have right := Nat.sub_lt pos halfPos
+  exact ⟨Nat.le_of_lt_succ (Nat.lt_of_lt_of_le (Nat.lt_of_le_of_lt (Nat.min_le_left _ _) left) h),
+    Nat.le_of_lt_succ (Nat.lt_of_lt_of_le right h)⟩
 
 private def sortRuns (before : Val → Val → Eval Bool) :
     (depth : Nat) → (xs : List Val) → xs.length ≤ depth → Eval (List Val)
@@ -531,6 +538,12 @@ private def beforeValue (comparator x y : Val) : Eval Bool := do
   let b ← toUnits y
   return decide (a < b)
 
+/-- Sort an already collected list. Only comparisons and primitive
+conversions can suspend here, so the script machine can share this
+algorithm while retaining its own property store and call stack. -/
+def sortValues (comparator : Val) (values : List Val) : Eval (List Val) :=
+  stableSort (beforeValue comparator) values
+
 private def sorted (id len : Nat) (comparator : Val) (copy : Bool) : Eval Val := do
   let target ← if copy then newArray len else pure id
   let mut reversed := []
@@ -539,7 +552,7 @@ private def sorted (id len : Nat) (comparator : Val) (copy : Bool) : Eval Val :=
       reversed := (← getKey id (.index i)) :: reversed
     else if let some v ← present id i then
       reversed := v :: reversed
-  let values ← stableSort (beforeValue comparator) reversed.reverse
+  let values ← sortValues comparator reversed.reverse
   let mut index := 0
   for v in values do
     if copy then createData target (.index index) v

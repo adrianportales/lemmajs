@@ -337,6 +337,15 @@ inductive Slot where
   /-- Live formal parameter cells for a non-strict simple parameter list. -/
   | mappedArguments (entries : List (Key × Binding))
 
+namespace Realm
+
+def knownSymbols : List String :=
+  ["asyncIterator", "hasInstance", "isConcatSpreadable", "iterator", "match", "matchAll",
+   "replace", "search", "species", "split", "toPrimitive", "toStringTag", "unscopables",
+   "dispose", "asyncDispose"]
+
+end Realm
+
 structure SymbolInfo where
   description : Option Units
   registered : Bool := false

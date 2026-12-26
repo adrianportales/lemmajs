@@ -233,3 +233,11 @@ example : file "console.log('a'+'🚀');" =
     some ⟨[.string [97, 0xd83d, 0xde80]], .normal⟩ := by decide +kernel
 example : file "console.log('a\\\r\nb');" =
     some ⟨[.string [97, 98]], .normal⟩ := by decide +kernel
+
+-- Default ordering feeds join and symbol identities survive property storage.
+example : file "console.log(['z','a'].sort().join(''));" =
+    some ⟨[.string [97, 122]], .normal⟩ := by decide +kernel
+example : file "let a=Symbol(),b=Symbol();let o={[a]:true};console.log(o[b]);" =
+    some ⟨[.undefined], .normal⟩ := by decide +kernel
+example : file "let s=Symbol.for('x');console.log(Object.is(s,Symbol.for('x')));" =
+    some ⟨[.boolean true], .normal⟩ := by decide +kernel

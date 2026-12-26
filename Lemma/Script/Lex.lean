@@ -19,7 +19,7 @@ inductive Kind where
   | boolean (b : Bool)
   | stringLiteral (units : List UInt16) (escaped : Bool)
   | ident (name : String)
-  | deleteKw
+  | deleteKw | typeofKw | minus
   | privateName (name : String)
   | inKw
   -- The parser replaces a complete, validated class with its template index.
@@ -43,7 +43,7 @@ private def word (c : UInt8) : Bool :=
 private def identifierKind (s : Span) (name : String) (escaped property : Bool) :
     Except Diagnostic Kind := do
   if escaped && !property && ["function", "return", "if", "else", "const", "null", "true", "false",
-      "class", "extends", "delete", "super", "in", "try", "catch", "finally", "this", "throw", "new", "instanceof"].contains name then
+      "class", "extends", "delete", "super", "in", "try", "catch", "finally", "this", "throw", "new", "instanceof", "typeof"].contains name then
     throw ⟨.syntaxError, s, "reserved word cannot contain escapes"⟩
   if property && name != "log" then return .ident name
   match name with
@@ -57,6 +57,7 @@ private def identifierKind (s : Span) (name : String) (escaped property : Bool) 
   | "delete" => return .deleteKw
   | "super" => return .superKw
   | "in" => return .inKw
+  | "typeof" => return .typeofKw
   | "class" => return .classKw
   | "extends" => return .extendsKw
   | "try" => return .tryKw
@@ -77,7 +78,7 @@ private def identifierKind (s : Span) (name : String) (escaped property : Bool) 
     if ["await", "break", "case", "continue", "debugger",
         "default", "do", "enum", "export",
         "for", "import",
-        "switch", "typeof", "var", "void", "while",
+        "switch", "var", "void", "while",
         "NaN", "Infinity"].contains name then
       throw ⟨.unsupported, s, "unsupported keyword or binding"⟩
     return .ident name
@@ -109,7 +110,7 @@ private def compound : List UInt8 → Option (AssignOp × Nat)
 private def punctuator (s : Span) (c : UInt8) (rest : List UInt8) : Except Diagnostic Kind := do
   if c == 46 && digit (rest.headD 0) then
     throw ⟨.unsupported, s, "fractional literal"⟩
-  if (c == 42 || c == 43) && rest.head? == some c then
+  if (c == 42 || c == 43 || c == 45) && rest.head? == some c then
     throw ⟨.unsupported, ⟨s.start, s.stop + 1⟩, "operator outside the script grammar"⟩
   if rest.head? == some 61 && [33, 61].contains c then
     throw ⟨.unsupported, ⟨s.start, s.stop + 1⟩, "operator outside the script grammar"⟩
@@ -124,6 +125,7 @@ private def punctuator (s : Span) (c : UInt8) (rest : List UInt8) : Except Diagn
   | 41 => return .rparen
   | 42 => return .star
   | 43 => return .plus
+  | 45 => return .minus
   | 44 => return .comma
   | 61 => return .assign
   | 46 => return .dot

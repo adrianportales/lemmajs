@@ -55,9 +55,21 @@ test('string indices and object rest read own properties', t => {
   assert.equal(execFileSync(bin, ['run', file], options), 'h\n7\ni\n');
 });
 
+test('sorting and joining indexed values agree with Node', t => {
+  const file = fixture(t);
+  const code = [
+    'let a=[12,2,1,undefined,null];console.log(a.sort().join("|"));',
+    'let [...b]=[3,11,7];console.log(b.sort(function(x,y){return y-x;}).join());',
+    'let c=[0,1];c[0]=c;console.log(c.join());',
+    'let s=Symbol("x");let o={[s]:2,x:3};console.log(o[s]);console.log(String(s));'
+  ];
+  writeFileSync(file, code.join('\n'));
+  assert.equal(execFileSync(bin, ['run', file], options), execFileSync(process.execPath, [file], options));
+});
+
 test('unsupported array methods report no output', t => {
   const file = fixture(t);
-  for (const source of ['let [...x]=[1];x.join();', 'let a=[1];a.sort();']) {
+  for (const source of ['let [...x]=[1];x.entries();', 'let a=[1];a.reduce();']) {
     writeFileSync(file, 'console.log(1);' + source);
     const result = spawnSync(bin, ['run', file], options);
     assert.ifError(result.error);

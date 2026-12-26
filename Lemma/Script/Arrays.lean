@@ -18,8 +18,26 @@ inductive Op where
   | finishCopy (length : Nat)
   | visit (index : Nat)
   | append (value : Datum)
+  | sort (len : Nat) (comparator : Datum) (copy : Bool)
   | finishConcat
   | flatten (source : Datum) (index limit depth : Nat)
+
+structure Join where
+  source : Datum
+  length : Nat
+  separator : Heap.Units
+  index : Nat := 0
+  rev : Heap.Units := []
+  size : Nat := 0
+
+-- Heap sort only requests calls and ToPrimitive. The script stack holds
+-- the live heap while the suspended comparison waits for its reply.
+structure Sorting where
+  source : Datum
+  length : Nat
+  copy : Bool
+
+abbrev ResumeSort := Heap.Val → Heap.Progress (List Heap.Val)
 
 structure Plan where
   source : Datum
@@ -59,7 +77,7 @@ private def move (src dst count : Nat) (backward : Bool) : List Op :=
   let order := if backward then order.reverse else order
   order.flatMap fun i => [.read (src + i) false, .put (dst + i)]
 
-private def stores (start : Nat) (args : List Datum) : List Op :=
+def stores (start : Nat) (args : List Datum) : List Op :=
   args.zipIdx.map fun (v, i) => .store (start + i) v
 
 def copy (start count : Nat) (offset := 0) : List Op :=
@@ -78,6 +96,11 @@ def plan (method : String) (source : Datum) (len : Nat) (args : List Datum) : Op
     return { base with pending := ops ++ [.resize (len-1)] }
   guard (len ≤ scanLimit)
   match method with
+  | "sort" | "toSorted" =>
+    let copy := method == "toSorted"
+    let comparator := args.head?.getD (.primitive .undefined)
+    let pending := (List.range len).map (Op.read · copy) ++ [.sort len comparator copy]
+    return { base with pending }
   | "shift" =>
     let ops := if len == 0 then [] else Op.read 0 true :: move 1 0 (len-1) false ++ [.remove (len-1)]
     return { base with pending := ops ++ [.resize (len-1)] }
